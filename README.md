@@ -6,7 +6,7 @@ Built for the **Olostep "Agents at Work" Hackathon**. It covers two of the sugge
 - **Lead Finder**: find B2B companies that match your ideal customer profile (ICP).
 - **Personalized Outreach Agent**: research a prospect and write a message that is actually about them.
 
-🎥 **Demo video:** [X]([LINK](https://x.com/unknown77291091/status/2132049622743097768)) · [LinkedIn]([LINK](https://lnkd.in/p/e3eX_Ebu))
+🎥 **Demo video:** [X](https://x.com/unknown77291091/status/2132049622743097768) · [LinkedIn](https://lnkd.in/p/e3eX_Ebu)
 🧩 **Live form (n8n on Railway):** `https://<your-app>.up.railway.app/form/<form-id>`
 
 ---
@@ -314,9 +314,9 @@ To process more companies per run, raise the `count` in **Run an Actor** and `ma
 ## Team
 
 | Name | Links |
-|---|---|---|
-| Yasser Sami | [LinkedIn]([LINK](https://www.linkedin.com/in/yasser-sami-425333228/)) |
-| Yousef Sami | [LinkedIn]([LINK](https://www.linkedin.com/in/yousef-sami-a15651315/)) |
+|---|---|
+| Yasser Sami | [LinkedIn](https://www.linkedin.com/in/yasser-sami-425333228/) |
+| Yousef Sami | [LinkedIn](https://www.linkedin.com/in/yousef-sami-a15651315/) |
 
 ---
 
