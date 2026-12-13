@@ -3,8 +3,8 @@
 > Type in what you sell and who you sell to. The agent finds companies whose job posts show they have the problem you solve, finds the decision maker, researches each company with **Olostep**, writes a sales-ready account brief, and drafts a personalized cold-email opener based only on what the research actually found.
 
 Built for the **Olostep "Agents at Work" Hackathon**. It covers two of the suggested problems:
-- ** Lead Finder**: find B2B companies that match your ideal customer profile (ICP).
-- ** Personalized Outreach Agent**: research a prospect and write a message that is actually about them.
+- **Lead Finder**: find B2B companies that match your ideal customer profile (ICP).
+- **Personalized Outreach Agent**: research a prospect and write a message that is actually about them.
 
 **Live demo:** https://hackathon-production-c065d244.up.railway.app/
 
