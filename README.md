@@ -3,14 +3,11 @@
 > Type in what you sell and who you sell to. The agent finds companies whose job posts show they have the problem you solve, finds the decision maker, researches each company with **Olostep**, writes a sales-ready account brief, and drafts a personalized cold-email opener based only on what the research actually found.
 
 Built for the **Olostep "Agents at Work" Hackathon**. It covers two of the suggested problems:
-- **Lead Finder**: find B2B companies that match your ideal customer profile (ICP).
-- **Personalized Outreach Agent**: research a prospect and write a message that is actually about them.
+- **#8 Lead Finder**: find B2B companies that match your ideal customer profile (ICP).
+- **#3 Personalized Outreach Agent**: research a prospect and write a message that is actually about them.
 
-**Live demo:** https://hackathon-production-c065d244.up.railway.app/
-
-**Demo video:** [X post](https://x.com/unknown77291091/status/2132049622743097768) · [LinkedIn post](https://lnkd.in/p/e3eX_Ebu)
-
-**Team:** Yasser Sami · Yousef Sami
+🎥 **Demo video:** [X](LINK) · [LinkedIn](LINK)
+🧩 **Live form (n8n on Railway):** `https://<your-app>.up.railway.app/form/<form-id>`
 
 ---
 
@@ -149,32 +146,9 @@ A real Olostep research result for a lead the agent found: **KCH Transportation*
 | Decision maker posts | **NOT Found.** Olostep reported that the supplied profile belongs to someone at a different company |
 | Sources | kchtrans.com, LinkedIn company page, LinkedIn profile, LeadIQ |
 
-### A complete lead: Motivity
+**Icebreaker** *(illustrative; replace with an output from your own run)*:
 
-From a run where the value proposition was a marketing analytics platform and the ICP was companies hiring growth and performance marketers.
-
-| Field | Result |
-|---|---|
-| Buying signal | Hiring a **Demand Generation Marketing Manager** (Seattle, WA · 85 employees · Software Development) |
-| Contact | Smith Anderson, Chief Executive Officer (email found via Hunter) |
-| Opener | *"Hey Smith, Love the Motivity Marketplace. Has made me thinking a lot about how providers want to skip double entry."* |
-
-Excerpt from the account brief Olostep's research produced:
-
-```markdown
-**Next step:** Review manually
-
-## Why now
-- Launched Motivity Marketplace, a directory of Motivity-owned tools, integrations, and service partners. confirmed. [source]
-- Hiring a Demand Generation Marketing Manager who owns attribution, funnel measurement, and paid media. confirmed. [source]
-- Role requires HubSpot fluency and analytics to build funnel dashboards and track pipeline ROI. confirmed. [source]
-
-## Gaps and risks
-- ICP mismatch: Motivity sells B2B software to ABA providers, not e-commerce/D2C brands.
-- No decision-maker or company LinkedIn posts found; research is thin.
-```
-
-The brief is honest about fit: it confirms the buying signal with sources, and it also flags that the company sits outside the ICP, so a rep reviews it before reaching out.
+> Hey there, love that KCH pushed Pre-Bill with Navix past 90% of eligible loads. It's made me think a lot about how you'll keep prospecting just as lean with a new SDR starting in Augusta.
 
 **Account brief format** (from `Generate Report`):
 
@@ -302,7 +276,7 @@ The page shows each lead's opener and its Olostep account brief. Contact emails 
 
 ## Usage
 
-1. Open the live demo at https://hackathon-production-c065d244.up.railway.app/ (or the n8n form URL of your own instance).
+1. Open the form URL: `https://<your-app>.up.railway.app/form/<form-id>`
 2. Fill in:
    - **Value proposition:** what you sell and the result it delivers.
    - **ICP:** industry, company size, stage, location, buyer personas, and who to exclude.
@@ -339,9 +313,11 @@ To process more companies per run, raise the `count` in **Run an Actor** and `ma
 
 ## Team
 
-- **Yasser Sami**
-- **Yousef Sami**
+| Name | Role | Links |
+|---|---|---|
+| NAME | Automation / n8n | [LinkedIn](LINK) |
+| NAME | ... | [LinkedIn](LINK) |
 
 ---
 
-Built with **[Olostep](https://www.olostep.com)** for the Olostep "Agents at Work" Hackathon.
+Built with ❤️ using **[Olostep](https://www.olostep.com)** · Olostep "Agents at Work" Hackathon · Tag **@olostep**
