@@ -7,7 +7,7 @@ Built for the **Olostep "Agents at Work" Hackathon**. It covers two of the sugge
 - **Personalized Outreach Agent**: research a prospect and write a message that is actually about them.
 
 🎥 **Demo video:** [X](https://x.com/unknown77291091/status/2132049622743097768) · [LinkedIn](https://lnkd.in/p/e3eX_Ebu)
-🧩 **Live form (n8n on Railway):** `https://<your-app>.up.railway.app/form/<form-id>`
+🧩 **Live Demo:** `https://hackathon-production-c065d244.up.railway.app/`
 
 ---
 
