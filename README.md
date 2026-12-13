@@ -82,7 +82,8 @@ flowchart TD
 
 | Node | Role |
 |---|---|
-| **On form submission** | Public n8n form: *value proposition* and *ICP*. |
+| **On form submission** / **Demo API** | Two entry points: the public n8n form, or a `POST /webhook/signal-run` call from the web demo (answered at once by **Ack**). |
+| **Normalize Input** | Makes both entry points produce the same fields: *value proposition* and *ICP*. |
 | **Generate Search Query** | LLM (DeepSeek via OpenRouter) picks the job titles that signal your pain point and builds one LinkedIn Jobs URL: keywords, location from the ICP (default US), posted in the last 14 days. |
 | **Run an Actor → Get dataset items** | Apify *LinkedIn Jobs Scraper*: job posts with full company data (website, size, industry, LinkedIn page). |
 | **Remove Duplicates** | One row per company. |
@@ -200,7 +201,11 @@ Outreach based on wrong facts, or sent to the wrong person, is worse than no out
 .
 ├── workflows/
 │   ├── Olostep Hackathon Enrichment.json       # Main workflow: form → jobs → leads → loop
-│   └── Olostep Hackathon Personalization.json  # Sub-workflow: Olostep research → brief → icebreaker
+│   ├── Olostep Hackathon Personalization.json  # Sub-workflow: Olostep research → brief → icebreaker
+│   └── Signal Demo API (Leads).json            # Webhook that feeds leads to the web demo
+├── demo/
+│   ├── index.html                              # Web demo (single static page)
+│   └── package.json                            # `npm start` serves it on Railway
 └── README.md
 ```
 
@@ -252,6 +257,20 @@ The last four columns are for the sales team to track outreach by hand.
 3. In the main workflow, open **`Call 'Olostep Hackathon (Personalization)'`** and select the imported sub-workflow (its ID changes on import).
 4. Select your credentials on every node, and point all Google Sheets nodes at your spreadsheet.
 5. **Activate** the main workflow to enable the public form URL.
+
+### 6. Deploy the web demo (optional)
+The `demo/` folder is a single static page that talks to n8n through two webhooks:
+
+| Endpoint | Workflow | Purpose |
+|---|---|---|
+| `POST /webhook/signal-run` | Enrichment (`Demo API` → `Ack` → `Normalize Input`) | Starts a run with `value_proposition` + `icp`, replies `{"status":"started"}` immediately |
+| `GET /webhook/signal-leads` | `Signal Demo API (Leads)` | Returns leads from the sheet as JSON. The page polls it every 8 s to show results as they arrive |
+
+1. Import `workflows/Signal Demo API (Leads).json`, select your Google Sheets credential, and **activate** it (and the Enrichment workflow).
+2. In `demo/index.html`, set `DEFAULT_API` to `https://<your-n8n>.up.railway.app/webhook`.
+3. On Railway: **New Service → GitHub repo → this repo**, set **Root Directory** to `demo`, then **Generate Domain**. Railway runs `npm start`, which serves the page.
+
+The page never shows contact email addresses, only whether a verified one was found.
 
 ---
 

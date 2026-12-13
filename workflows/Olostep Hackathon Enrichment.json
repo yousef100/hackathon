@@ -67,7 +67,7 @@
       "type": "@n8n/n8n-nodes-langchain.openAi",
       "typeVersion": 1.6,
       "position": [
-        176,
+        288,
         0
       ],
       "id": "de4f86fc-51e5-4d5a-a654-b1de35051957",
@@ -834,13 +834,13 @@
         "workflowInputs": {
           "mappingMode": "defineBelow",
           "value": {
-            "value_proposition": "={{ $('On form submission').item.json['value proposition'] }}",
+            "value_proposition": "={{ $('Normalize Input').first().json['value proposition'] }}",
             "company_name": "={{ $('Loop Over Items').item.json.companyName }}",
             "company_website": "={{ $('Loop Over Items').item.json.companyWebsite }}",
             "company_linkedin_profile": "={{ $('Loop Over Items').item.json.companyLinkedinUrl }}",
             "decission_maker_linkedin_profile": "={{ $json.LinkedInURL }}",
             "first_name": "={{ $json.firstName }}",
-            "icp": "={{ $('On form submission').item.json['your ICP (ideal customer profile)?'] }}",
+            "icp": "={{ $('Normalize Input').first().json['your ICP (ideal customer profile)?'] }}",
             "company_job_post": "={{ $('Loop Over Items').item.json.descriptionText }}"
           },
           "matchingColumns": [
@@ -957,6 +957,78 @@
       ],
       "id": "e1005567-0572-43ae-a8d1-81b5b3953d5a",
       "name": "Limit"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "signal-run",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        -224
+      ],
+      "id": "38b4a60b-2356-4393-b03a-aacc1d72f2f0",
+      "name": "Demo API",
+      "webhookId": "a01a5773-0e22-4549-8f2e-4ecc200d319f"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"status\":\"started\"}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        -16,
+        -224
+      ],
+      "id": "4408f005-acc2-4ef4-905d-5d8dc1fa284f",
+      "name": "Ack"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9c292ff4-9e54-44b6-a75a-38bd8dfeaa7f",
+              "name": "value proposition",
+              "type": "string",
+              "value": "={{ $json.body ? $json.body.value_proposition : $json['value proposition'] }}"
+            },
+            {
+              "id": "d40a2346-8bc6-48be-af2d-fa1f577f04b2",
+              "name": "your ICP (ideal customer profile)?",
+              "type": "string",
+              "value": "={{ $json.body ? $json.body.icp : $json['your ICP (ideal customer profile)?'] }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        96,
+        0
+      ],
+      "id": "295d62a6-5c77-4f65-aa30-6618b8891fbb",
+      "name": "Normalize Input"
     }
   ],
   "pinData": {},
@@ -965,7 +1037,7 @@
       "main": [
         [
           {
-            "node": "Generate Search Query",
+            "node": "Normalize Input",
             "type": "main",
             "index": 0
           }
@@ -1104,6 +1176,39 @@
         [
           {
             "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demo API": {
+      "main": [
+        [
+          {
+            "node": "Ack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ack": {
+      "main": [
+        [
+          {
+            "node": "Normalize Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Input": {
+      "main": [
+        [
+          {
+            "node": "Generate Search Query",
             "type": "main",
             "index": 0
           }

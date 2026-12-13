@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signal-to-Send · AI Lead Finder powered by Olostep</title>
+<meta name="description" content="Find companies hiring for the problem you solve, research them with Olostep, and get a personalized opener for each one.">
+<style>
+  :root{
+    --bg:#fafaf9; --card:#ffffff; --ink:#0c0a09; --muted:#57534e; --faint:#a8a29e;
+    --line:#e7e5e4; --accent:#4f46e5; --accent-soft:#eef2ff; --ok:#047857; --ok-soft:#ecfdf5;
+    --warn:#b45309; --warn-soft:#fffbeb; --radius:14px;
+    --shadow:0 1px 2px rgba(12,10,9,.04),0 4px 16px rgba(12,10,9,.04);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:ui-sans-serif,-apple-system,"Segoe UI",Roboto,Inter,Helvetica,Arial,sans-serif;
+       background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+
+  /* nav */
+  nav{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.01em}
+  .logo{width:28px;height:28px;border-radius:8px;background:var(--ink);display:grid;place-items:center}
+  .logo svg{width:16px;height:16px}
+  .nav-links{display:flex;gap:20px;font-size:14px;color:var(--muted)} .nav-links a{color:var(--muted)}
+
+  /* hero */
+  .hero{padding:56px 0 36px;text-align:center}
+  .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--line);
+        border-radius:999px;background:var(--card);font-size:13px;color:var(--muted)}
+  .pill b{color:var(--ink)}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+  h1{font-size:clamp(34px,5vw,54px);line-height:1.07;letter-spacing:-.035em;margin:20px auto 16px;max-width:760px}
+  h1 span{color:var(--accent)}
+  .sub{font-size:18px;color:var(--muted);max-width:620px;margin:0 auto}
+
+  /* steps strip */
+  .how{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:36px 0 8px}
+  .how div{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;font-size:14px}
+  .how b{display:block;font-size:13px;color:var(--accent);margin-bottom:4px}
+  .how .olo{border-color:#c7d2fe;background:var(--accent-soft)}
+
+  /* panel */
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:28px;margin:28px 0}
+  .panel h2{margin:0 0 4px;font-size:20px;letter-spacing:-.01em}
+  .panel p.hint{margin:0 0 20px;color:var(--muted);font-size:14px}
+  label{display:block;font-size:13px;font-weight:600;margin:0 0 6px}
+  textarea{width:100%;min-height:92px;resize:vertical;border:1px solid var(--line);border-radius:10px;
+           padding:12px 14px;font:inherit;font-size:15px;color:var(--ink);background:#fff;outline:none}
+  textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;flex-wrap:wrap}
+  .btn{appearance:none;border:0;border-radius:10px;padding:12px 20px;font:inherit;font-weight:600;font-size:15px;cursor:pointer}
+  .btn-primary{background:var(--ink);color:#fff} .btn-primary:hover{background:#292524}
+  .btn-primary:disabled{opacity:.5;cursor:not-allowed}
+  .btn-ghost{background:transparent;color:var(--muted);padding:12px 4px} .btn-ghost:hover{color:var(--ink)}
+  .note{font-size:13px;color:var(--faint)}
+
+  /* progress */
+  .progress{display:none;margin-top:24px;border-top:1px solid var(--line);padding-top:20px}
+  .progress.on{display:block}
+  .stages{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .stage{font-size:13px;color:var(--faint);display:flex;flex-direction:column;gap:8px}
+  .bar{height:4px;border-radius:4px;background:var(--line);overflow:hidden;position:relative}
+  .stage.active{color:var(--ink);font-weight:600}
+  .stage.active .bar::after{content:"";position:absolute;inset:0;width:40%;background:var(--accent);border-radius:4px;animation:slide 1.2s ease-in-out infinite}
+  .stage.done{color:var(--muted)} .stage.done .bar{background:var(--accent)}
+  @keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+  .status-line{margin-top:14px;font-size:14px;color:var(--muted)}
+
+  /* results */
+  .results-head{display:flex;align-items:baseline;justify-content:space-between;margin:36px 0 14px}
+  .results-head h2{margin:0;font-size:20px}
+  .results-head span{font-size:13px;color:var(--faint)}
+  .cards{display:grid;gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);animation:in .35s ease}
+  .card.new{border-color:#c7d2fe}
+  @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .card-top{display:flex;gap:14px;align-items:flex-start}
+  .clogo{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);object-fit:cover;background:#f5f5f4;flex:none;
+         display:grid;place-items:center;font-weight:700;color:var(--muted)}
+  .ctitle{font-weight:700;font-size:17px;letter-spacing:-.01em}
+  .cmeta{font-size:13px;color:var(--muted);margin-top:2px}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .tag{font-size:12px;padding:3px 9px;border-radius:999px;background:#f5f5f4;color:var(--muted);border:1px solid var(--line)}
+  .tag.signal{background:var(--accent-soft);color:var(--accent);border-color:#c7d2fe}
+  .tag.ok{background:var(--ok-soft);color:var(--ok);border-color:#a7f3d0}
+  .tag.warn{background:var(--warn-soft);color:var(--warn);border-color:#fde68a}
+  .ice{margin-top:16px;padding:14px 16px;border-radius:10px;background:#fafaf9;border:1px dashed var(--line);font-size:15px}
+  .ice small{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin-bottom:6px}
+  .ice.pending{color:var(--faint)}
+  .shimmer{display:inline-block;height:10px;width:70%;border-radius:6px;
+           background:linear-gradient(90deg,#f0efee 25%,#e7e5e4 50%,#f0efee 75%);background-size:200% 100%;animation:sh 1.4s infinite}
+  @keyframes sh{to{background-position:-200% 0}}
+  .card-foot{display:flex;gap:14px;margin-top:12px;font-size:13px;flex-wrap:wrap}
+  .copy{background:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer;color:var(--muted)}
+  .copy:hover{color:var(--ink);border-color:var(--faint)}
+  .empty{text-align:center;color:var(--faint);padding:36px;border:1px dashed var(--line);border-radius:var(--radius);background:var(--card)}
+  .error{display:none;margin-top:14px;padding:12px 14px;border-radius:10px;background:#fef2f2;color:#b91c1c;font-size:14px}
+  .error.on{display:block}
+
+  footer{padding:48px 0;color:var(--faint);font-size:13px;text-align:center}
+
+  @media (max-width:760px){
+    .how{grid-template-columns:1fr 1fr} .grid2{grid-template-columns:1fr} .stages{grid-template-columns:1fr 1fr}
+    .nav-links{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><path d="M4 12h4l3-7 4 14 3-7h2"/></svg></div>
+      Signal-to-Send
+    </div>
+    <div class="nav-links">
+      <a href="#how">How it works</a>
+      <a href="#run">Try it</a>
+      <a href="https://github.com/yousef100/hackathon" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="pill"><span class="dot"></span> Research powered by <b>Olostep</b></div>
+    <h1>Find buyers who are <span>hiring for your problem</span>, then write to them like you did the research.</h1>
+    <p class="sub">Describe what you sell. The agent finds companies with a live buying signal, the decision maker, and what's new at the company. Then it drafts an opener based only on verified facts.</p>
+  </section>
+
+  <section class="how" id="how">
+    <div><b>01 · Signal</b>An LLM turns your ICP into a LinkedIn Jobs search for roles that signal your pain point.</div>
+    <div><b>02 · Leads</b>Matching job posts are scraped, de-duplicated, and paired with an executive contact.</div>
+    <div class="olo"><b>03 · Olostep research</b>Olostep searches the web for news, posts and pain points, and returns cited, structured facts.</div>
+    <div><b>04 · Opener</b>An LLM writes a short, specific icebreaker from the Olostep facts only.</div>
+  </section>
+
+  <section class="panel" id="run">
+    <h2>Run the agent</h2>
+    <p class="hint">Live run: this calls our n8n agent and fills the results below as each lead is researched.</p>
+    <div class="grid2">
+      <div>
+        <label for="vp">What do you sell? (value proposition)</label>
+        <textarea id="vp" placeholder="We help B2B SaaS teams…"></textarea>
+      </div>
+      <div>
+        <label for="icp">Who do you sell to? (ideal customer profile)</label>
+        <textarea id="icp" placeholder="B2B software, 10–200 employees, US…"></textarea>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-ghost" id="example" type="button">↺ Fill example</button>
+      <div style="display:flex;align-items:center;gap:14px">
+        <span class="note">Takes a few minutes · demo runs are capped at 2 leads</span>
+        <button class="btn btn-primary" id="go" type="button">Find leads →</button>
+      </div>
+    </div>
+    <div class="error" id="err"></div>
+
+    <div class="progress" id="progress">
+      <div class="stages">
+        <div class="stage" data-s="0"><div class="bar"></div>Building search</div>
+        <div class="stage" data-s="1"><div class="bar"></div>Scraping job posts</div>
+        <div class="stage" data-s="2"><div class="bar"></div>Finding decision makers</div>
+        <div class="stage" data-s="3"><div class="bar"></div>Olostep research</div>
+        <div class="stage" data-s="4"><div class="bar"></div>Writing openers</div>
+      </div>
+      <div class="status-line" id="statusLine">Starting…</div>
+    </div>
+  </section>
+
+  <div class="results-head">
+    <h2 id="resultsTitle">Recent leads</h2>
+    <span id="resultsMeta"></span>
+  </div>
+  <div class="cards" id="cards"><div class="empty">Loading leads…</div></div>
+
+  <footer>Built for the Olostep "Agents at Work" Hackathon · n8n · Olostep · Apify · Hunter · OpenRouter</footer>
+</div>
+
+<script>
+/* ===== CONFIG: your n8n base URL (no trailing slash). Can also be set with ?api=... ===== */
+const DEFAULT_API = "https://YOUR-N8N.up.railway.app/webhook";
+const API = (new URLSearchParams(location.search).get("api") || DEFAULT_API).replace(/\/$/, "");
+const POLL_MS = 8000, MAX_RUN_MS = 15 * 60 * 1000;
+
+const EXAMPLE = {
+  vp: "We automate lead research and personalization for B2B SaaS sales teams. Every prospect arrives with a verified decision maker, a working email, and a first line based on what that person actually posted. Your reps stop researching and spend their time on replies.",
+  icp: "B2B software or SaaS, 10–200 employees, seed to Series B, selling to other businesses, US-based, hiring for outbound sales roles. Exclude agencies and recruiters."
+};
+
+const $ = id => document.getElementById(id);
+let baselineRow = 0, runStart = 0, pollTimer = null, stageTimer = null, lastLeads = [];
+
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v;
+    else if (k === "text") n.textContent = v;
+    else n.setAttribute(k, v);
+  }
+  for (const k of kids) if (k) n.append(k);
+  return n;
+}
+function safeUrl(u) { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ""; } catch { return ""; } }
+function showErr(msg) { const e = $("err"); e.textContent = msg; e.classList.toggle("on", !!msg); }
+
+async function fetchLeads() {
+  const r = await fetch(`${API}/signal-leads`, { cache: "no-store" });
+  if (!r.ok) throw new Error(`Leads API returned ${r.status}`);
+  const data = await r.json();
+  return Array.isArray(data.leads) ? data.leads : [];
+}
+
+function card(l, isNew) {
+  const logo = safeUrl(l.logo)
+    ? el("img", { class: "clogo", src: l.logo, alt: "", loading: "lazy", referrerpolicy: "no-referrer" })
+    : el("div", { class: "clogo", text: (l.company || "?").slice(0, 1) });
+
+  const meta = [l.location, l.employees && `${l.employees} employees`, l.industry].filter(Boolean).join(" · ");
+  const tags = el("div", { class: "tags" });
+  if (l.job) tags.append(el("span", { class: "tag signal", text: `Hiring: ${l.job}` }));
+  if (l.contact) tags.append(el("span", { class: "tag", text: `${l.contact}${l.contactTitle ? " · " + l.contactTitle : ""}` }));
+  if (l.emailFound) tags.append(el("span", { class: `tag ${l.emailStatus === "valid" ? "ok" : ""}`, text: l.emailStatus === "valid" ? "✓ Verified email" : "Email found" }));
+  else tags.append(el("span", { class: "tag warn", text: "No contact yet" }));
+
+  const ice = l.icebreaker
+    ? el("div", { class: "ice" }, el("small", { text: "Personalized opener" }), document.createTextNode(l.icebreaker))
+    : el("div", { class: "ice pending" }, el("small", { text: "Olostep is researching…" }), el("span", { class: "shimmer" }));
+
+  const foot = el("div", { class: "card-foot" });
+  if (safeUrl(l.jobUrl)) foot.append(el("a", { href: l.jobUrl, target: "_blank", rel: "noopener", text: "Job post ↗" }));
+  if (safeUrl(l.website)) foot.append(el("a", { href: l.website, target: "_blank", rel: "noopener", text: "Website ↗" }));
+  if (safeUrl(l.linkedin)) foot.append(el("a", { href: l.linkedin, target: "_blank", rel: "noopener", text: "Decision maker ↗" }));
+  if (l.icebreaker) {
+    const b = el("button", { class: "copy", type: "button", text: "Copy opener" });
+    b.onclick = () => navigator.clipboard.writeText(l.icebreaker).then(() => { b.textContent = "Copied ✓"; setTimeout(() => b.textContent = "Copy opener", 1500); });
+    foot.append(b);
+  }
+
+  return el("article", { class: `card${isNew ? " new" : ""}` },
+    el("div", { class: "card-top" }, logo,
+      el("div", {}, el("div", { class: "ctitle", text: l.company }), el("div", { class: "cmeta", text: meta }), tags)),
+    ice, foot);
+}
+
+function render(leads, runMode) {
+  const box = $("cards"); box.replaceChildren();
+  const list = runMode ? leads.filter(l => l.row > baselineRow) : leads.slice(0, 6);
+  $("resultsTitle").textContent = runMode ? "Leads from this run" : "Recent leads";
+  $("resultsMeta").textContent = list.length ? `${list.length} lead${list.length > 1 ? "s" : ""}` : "";
+  if (!list.length) {
+    box.append(el("div", { class: "empty", text: runMode ? "Waiting for the first lead… the agent is searching LinkedIn jobs." : "No leads yet. Run the agent above." }));
+    return list;
+  }
+  list.forEach(l => box.append(card(l, runMode)));
+  return list;
+}
+
+function setStage(i) {
+  document.querySelectorAll(".stage").forEach(s => {
+    const n = +s.dataset.s;
+    s.classList.toggle("done", n < i); s.classList.toggle("active", n === i);
+  });
+}
+
+async function poll() {
+  try {
+    const leads = await fetchLeads(); lastLeads = leads;
+    const mine = render(leads, true);
+    const elapsed = Date.now() - runStart;
+    if (mine.length) {
+      clearInterval(stageTimer);
+      const pending = mine.filter(l => !l.icebreaker).length;
+      if (pending) {
+        setStage(mine.some(l => l.contact || l.emailFound) ? 3 : 2);
+        $("statusLine").textContent = `${mine.length} lead${mine.length > 1 ? "s" : ""} found · Olostep is researching ${pending} of them…`;
+      } else {
+        setStage(5);
+        $("statusLine").textContent = `Done ✓ ${mine.length} lead${mine.length > 1 ? "s" : ""} researched with personalized openers.`;
+        if (elapsed > 60000) return stopRun();
+      }
+    }
+    if (elapsed > MAX_RUN_MS) { $("statusLine").textContent = "Still running in the background. Refresh later to see more leads."; return stopRun(); }
+  } catch (e) { /* transient: keep polling */ }
+}
+
+function stopRun() { clearInterval(pollTimer); clearInterval(stageTimer); $("go").disabled = false; $("go").textContent = "Run again →"; }
+
+async function run() {
+  showErr("");
+  const vp = $("vp").value.trim(), icp = $("icp").value.trim();
+  if (vp.length < 20 || icp.length < 10) return showErr("Please describe what you sell and who you sell to (or click “Fill example”).");
+
+  $("go").disabled = true; $("go").textContent = "Running…";
+  try {
+    const leads = await fetchLeads();
+    baselineRow = leads.reduce((m, l) => Math.max(m, l.row || 0), 0);
+  } catch { baselineRow = Math.max(0, ...lastLeads.map(l => l.row || 0)); }
+
+  try {
+    // form-encoded = "simple" CORS request (no preflight)
+    const r = await fetch(`${API}/signal-run`, { method: "POST", body: new URLSearchParams({ value_proposition: vp, icp }) });
+    if (!r.ok) throw new Error(`Agent returned ${r.status}`);
+  } catch (e) {
+    $("go").disabled = false; $("go").textContent = "Find leads →";
+    return showErr(`Couldn't start the agent (${e.message}). Check that the n8n workflow is active.`);
+  }
+
+  runStart = Date.now();
+  $("progress").classList.add("on"); setStage(0);
+  $("statusLine").textContent = "Turning your ICP into a LinkedIn Jobs search…";
+  render(lastLeads, true);
+  const plan = [[25000, 1, "Scraping fresh job posts with company data…"], [70000, 2, "Matching companies to decision makers…"]];
+  stageTimer = setInterval(() => {
+    const t = Date.now() - runStart;
+    for (const [at, s, msg] of plan) if (t > at) { setStage(s); $("statusLine").textContent = msg; }
+  }, 2000);
+  pollTimer = setInterval(poll, POLL_MS);
+  $("cards").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+$("example").onclick = () => { $("vp").value = EXAMPLE.vp; $("icp").value = EXAMPLE.icp; };
+$("go").onclick = run;
+
+(async () => {
+  try { lastLeads = await fetchLeads(); render(lastLeads, false); }
+  catch (e) { $("cards").replaceChildren(el("div", { class: "empty", text: "Couldn't reach the agent API. Set your n8n URL in DEFAULT_API." })); }
+})();
+</script>
+</body>
+</html>
