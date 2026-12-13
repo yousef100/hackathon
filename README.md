@@ -3,10 +3,10 @@
 > Type in what you sell and who you sell to. The agent finds companies whose job posts show they have the problem you solve, finds the decision maker, researches each company with **Olostep**, writes a sales-ready account brief, and drafts a personalized cold-email opener based only on what the research actually found.
 
 Built for the **Olostep "Agents at Work" Hackathon**. It covers two of the suggested problems:
-- **#8 Lead Finder**: find B2B companies that match your ideal customer profile (ICP).
-- **#3 Personalized Outreach Agent**: research a prospect and write a message that is actually about them.
+- **Lead Finder**: find B2B companies that match your ideal customer profile (ICP).
+- **Personalized Outreach Agent**: research a prospect and write a message that is actually about them.
 
-🎥 **Demo video:** [X](LINK) · [LinkedIn](LINK)
+🎥 **Demo video:** [X]([LINK](https://x.com/unknown77291091/status/2132049622743097768)) · [LinkedIn]([LINK](https://lnkd.in/p/e3eX_Ebu))
 🧩 **Live form (n8n on Railway):** `https://<your-app>.up.railway.app/form/<form-id>`
 
 ---
@@ -313,10 +313,10 @@ To process more companies per run, raise the `count` in **Run an Actor** and `ma
 
 ## Team
 
-| Name | Role | Links |
+| Name | Links |
 |---|---|---|
-| NAME | Automation / n8n | [LinkedIn](LINK) |
-| NAME | ... | [LinkedIn](LINK) |
+| Yasser Sami | [LinkedIn]([LINK](https://www.linkedin.com/in/yasser-sami-425333228/)) |
+| Yousef Sami | [LinkedIn]([LINK](https://www.linkedin.com/in/yousef-sami-a15651315/)) |
 
 ---
 
