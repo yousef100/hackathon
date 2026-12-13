@@ -1,0 +1,134 @@
+{
+  "name": "Signal Demo API (Leads)",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "signal-leads",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "547722f1-692e-4073-8e21-960de27fc8b4",
+      "name": "Leads Webhook",
+      "webhookId": "463820bb-f0be-495c-ae22-6a232922694a"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1Iei75Fa6Hapt3cIjId4IqQ4bUr2WVYDOhtUWvZCaPQ8",
+          "mode": "list",
+          "cachedResultName": "Olostep Hackathon",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Iei75Fa6Hapt3cIjId4IqQ4bUr2WVYDOhtUWvZCaPQ8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Iei75Fa6Hapt3cIjId4IqQ4bUr2WVYDOhtUWvZCaPQ8/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        208,
+        0
+      ],
+      "id": "45c77aed-39f9-42f1-83a6-1019857a73c9",
+      "name": "Get leads",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "IGDXwtVH4FJtqEpo",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r && r.companyName);\nconst leads = rows.map(r => ({\n  row: Number(r.row_number) || 0,\n  company: r.companyName || '',\n  logo: r.companyLogo || '',\n  website: r.companyWebsite || '',\n  job: r.title || '',\n  jobUrl: r.link || '',\n  location: r.location || '',\n  employees: r.companyEmployeesCount || '',\n  industry: r.industries || '',\n  postedAt: r.postedAt || '',\n  contact: (r.name || '').trim(),\n  contactTitle: r.dmTitle || '',\n  emailFound: !!r.email,\n  emailStatus: r.emailStatus || '',\n  linkedin: r.LinkedInURL || '',\n  icebreaker: r.icebreaker || ''\n}));\nleads.sort((a, b) => b.row - a.row);\nreturn [{ json: { count: leads.length, leads } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "bfb3d4aa-897d-487b-909e-8155750306d7",
+      "name": "Shape for demo"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        624,
+        0
+      ],
+      "id": "6b37418e-2e7f-4a75-83a6-17a7b07cd66e",
+      "name": "Respond"
+    }
+  ],
+  "connections": {
+    "Leads Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get leads": {
+      "main": [
+        [
+          {
+            "node": "Shape for demo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shape for demo": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
