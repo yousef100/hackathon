@@ -1,9 +1,9 @@
 # Signal-to-Send: AI Lead Finder & Personalized Outreach Agent
 
-> Type in what you sell and who you sell to. The agent finds companies that are hiring for the problem you solve, checks that they match your ideal customer profile (ICP) and finds the decision maker. It then researches each company with **Olostep** and writes a cold email built only on verified, cited facts.
+> Type in what you sell and who you sell to. The agent finds companies whose job posts show they have the problem you solve, finds the decision maker, researches each company with **Olostep**, writes a sales-ready account brief, and drafts a personalized cold-email opener based only on what the research actually found.
 
 Built for the **Olostep "Agents at Work" Hackathon**. It covers two of the suggested problems:
-- **#8 Lead Finder**: find companies that match your ICP and say why each one fits.
+- **#8 Lead Finder**: find B2B companies that match your ideal customer profile (ICP).
 - **#3 Personalized Outreach Agent**: research a prospect and write a message that is actually about them.
 
 🎥 **Demo video:** [X](LINK) · [LinkedIn](LINK)
@@ -29,7 +29,7 @@ Built for the **Olostep "Agents at Work" Hackathon**. It covers two of the sugge
 
 ## The Problem
 
-Sales teams spend hours on manual prospect research for every account:
+Sales teams spend hours of manual research on every account:
 - finding companies that are actually ready to buy,
 - working out who the decision maker is,
 - reading their website, news and LinkedIn posts,
@@ -39,109 +39,145 @@ Most "personalization" tools just fill `{company_name}` into a template. Prospec
 
 ## The Solution
 
-An n8n agent that turns a **value proposition + ICP** into a sheet of **ready-to-send, research-backed emails**.
+An n8n agent that turns a **value proposition + ICP** into a Google Sheet of **researched leads with personalized openers**.
 
 | Step | What happens |
 |---|---|
-| 1. Find buying signals | An LLM turns your ICP into a LinkedIn Jobs search. A company that is hiring for the problem you solve (for example, SDRs) is showing intent. |
-| 2. Filter to the ICP | Job posts are scraped, duplicates and companies already in the sheet are removed, and companies outside your size range or in excluded industries are dropped. |
-| 3. Find the decision maker | Hunter.io finds an executive contact. The email domain is **checked against the company domain**. |
+| 1. Find buying signals | An LLM turns your value proposition and ICP into a LinkedIn Jobs search. A company hiring for the problem you solve (for example, SDRs when you sell prospecting automation) is showing buying intent. |
+| 2. Collect & de-duplicate | Apify scrapes the matching job posts with company details. Duplicate companies and companies already in the sheet are skipped. |
+| 3. Find the decision maker | Hunter.io looks up an executive contact (name, title, verified email, LinkedIn) on the company's domain. |
 | 4. Research with Olostep | Olostep researches the company and the decision maker across the web and returns structured, **cited** answers. |
-| 5. Score & write | Olostep scores ICP fit (1–10) and explains why. An LLM writes a subject line, an opener and a short email from those facts only. |
-| 6. Deliver | Everything lands in one Google Sheet, ready for a rep to review and send. |
+| 5. Account brief | An LLM turns the Olostep research and the job post into a 30-second account brief: next step, why now, a pain-point hypothesis, gaps and risks, with a confidence label and a source on every finding. |
+| 6. Personalized opener | An LLM writes a short, specific icebreaker from the Olostep facts only. |
+| 7. Deliver | Leads, contacts and icebreakers land in one Google Sheet with pipeline-tracking columns. |
 
 ---
 
 ## How It Works
 
-The project is two n8n workflows: a **main (Enrichment)** workflow that finds and qualifies leads, and a **sub-workflow (Personalization)** that the main one calls once per lead.
+The project is two n8n workflows: a **main (Enrichment)** workflow that finds leads, and a **sub-workflow (Personalization)** that the main one calls once per lead.
 
 ```mermaid
 flowchart TD
-    A[📝 n8n Form<br/>value proposition, ICP, employee range] --> B[🤖 LLM: build LinkedIn Jobs search URL]
+    A[📝 n8n Form<br/>value proposition + ICP] --> B[🤖 LLM: build LinkedIn Jobs search URL]
     B --> C[🔎 Apify: scrape job posts + company data]
-    C --> D[Remove duplicates]
-    D --> E{Already in sheet?}
-    E -- new only --> F[🎯 ICP Filter<br/>size range, exclude staffing/recruiters]
-    F --> G[🔁 Loop over companies]
+    C --> D[Remove duplicate companies]
+    D --> E{Already in the sheet?}
+    S[(Google Sheet<br/>existing leads)] --> E
+    E -- new companies only --> L[Limit: leads per run]
+    L --> G[🔁 Loop over companies]
     G --> H[👤 Hunter: find executive contact]
-    H --> I[✅ Build Lead<br/>verify email domain = company domain]
-    I --> J[📊 Google Sheet: save lead]
+    H --> J[📊 Google Sheet: save lead + contact]
     J --> K[[Personalization sub-workflow]]
     K --> G
 
     subgraph K2 [Personalization sub-workflow]
-        P1[🌐 OLOSTEP Answers<br/>company + decision-maker research,<br/>ICP fit score, sources] --> P2[✍️ LLM: subject, opener, email<br/>facts from Olostep only]
-        P2 --> P3[📊 Update the same sheet row]
+        P1[🌐 OLOSTEP Answers<br/>company + decision-maker research<br/>structured JSON + sources] --> P2[📋 LLM: account brief<br/>confidence labels + sources]
+        P2 --> P3[✍️ LLM: personalized icebreaker<br/>Olostep facts only]
+        P3 --> P4[📊 Update the lead's row]
     end
 ```
+
+### Main workflow: `Olostep Hackathon (Enrichment)`
+
+| Node | Role |
+|---|---|
+| **On form submission** | Public n8n form: *value proposition* and *ICP*. |
+| **Generate Search Query** | LLM (DeepSeek via OpenRouter) picks the job titles that signal your pain point and builds one LinkedIn Jobs URL: keywords, location from the ICP (default US), posted in the last 14 days. |
+| **Run an Actor → Get dataset items** | Apify *LinkedIn Jobs Scraper*: job posts with full company data (website, size, industry, LinkedIn page). |
+| **Remove Duplicates** | One row per company. |
+| **Get all rows → Filter → Merge** | Reads existing leads from the sheet and keeps only **new** companies (`keepNonMatches` on `companyName`). |
+| **Limit** | Caps leads per run (2 for the demo) to control API cost. |
+| **Loop Over Items** | Processes companies one at a time. |
+| **Hunter** | Domain search, filtered to executive seniority/department. |
+| **Append row in sheet** | Saves the job, company and contact data. |
+| **Call 'Olostep Hackathon (Personalization)'** | Runs the sub-workflow and waits for it, then moves to the next company. |
+
+### Sub-workflow: `Olostep Hackathon (Personalization)`
+
+| Node | Role |
+|---|---|
+| **When Executed by Another Workflow** | Inputs: `value_proposition`, `company_name`, `company_website`, `company_linkedin_profile`, `decission_maker_linkedin_profile`, `first_name`, `icp`, `company_job_post`. |
+| **Company research** *(Olostep)* | Olostep Answers call with a research task and a JSON schema (see below). |
+| **Generate Report** | Writes the account brief: next step (*Pursue / Pursue with caution / Review manually / Skip*), why this company, why now, a pain-point hypothesis, findings, gaps and risks, and a suggested angle. |
+| **Generate Icebreaker** | Writes the personalized opener as JSON (`{"icebreaker": "..."}`). |
+| **Append or update row in sheet** | Writes the icebreaker to the company's existing row (matched on `companyName`). |
 
 ---
 
 ## How We Use Olostep
 
-**Olostep is the research layer of the agent.** Everything that makes an email personal comes from Olostep.
+**Olostep is the research layer of the agent.** Everything that makes the brief and the opener specific comes from Olostep.
 
-For each lead, the sub-workflow calls the **Olostep Answers** resource (community node `n8n-nodes-olostep`). It sends:
-- a **research task** built from the lead: company name, website, company LinkedIn page, decision-maker LinkedIn profile, your value proposition, your ICP, and the role they are hiring for;
-- a **JSON schema**, so the answer comes back structured and maps straight into the workflow.
+For each lead, the sub-workflow calls the **Olostep Answers** resource (community node `n8n-nodes-olostep`) with:
+- a **research task** built from the lead: company name, website, company LinkedIn page, the decision maker's LinkedIn profile, and our value proposition. Olostep may use **any public source**, not only the website and LinkedIn;
+- a **JSON schema**, so the answer comes back structured and maps straight into the next nodes:
 
 ```json
 {
   "what_they_sell_and_to_whom": "string",
   "recent_news_and_product_updates": "string",
   "company_linkedin_posts": "string",
-  "decission_maker_linkedin_posts": "string",
   "pain_point": "string",
-  "icp_fit_score": "string",
-  "why_it_fits": "string"
+  "decission_maker_linkedin_posts": "string"
 }
 ```
 
 **Why this works well for outreach:**
-- **It goes beyond the homepage.** Olostep searches the open web (news, partner announcements, LinkedIn, data providers), not just the company site.
-- **Every answer is cited.** Olostep returns a `sources` list, which we save next to each lead so a rep can check any claim before sending.
-- **It can say "NOT Found".** The task tells Olostep not to invent facts, so missing data stays missing instead of being made up, and the email writer skips it.
-- **It double-checks other tools.** Olostep is asked to confirm that the decision maker actually works at the company (see the [guardrails](#data-quality-guardrails)).
-- **It replaces a whole research process with one call.** Without Olostep, the same result would need a search API, a scraper, a LinkedIn scraper, an HTML parser and an extraction prompt.
+- **It goes beyond the homepage.** Olostep searches the open web (news, partner announcements, LinkedIn, data providers) to find the recent, non-obvious details that make an opener feel researched.
+- **Every answer is cited.** Olostep returns a `sources` list. The account brief uses it to attach a `[source](url)` and a confidence label to each finding, so a rep can check a claim before using it.
+- **It can say "NOT Found".** The task tells Olostep never to invent information. Missing data stays missing, and the brief reports it as a gap instead of covering it up.
+- **It double-checks other tools.** Olostep checks the decision-maker profile it was given. When it doesn't match the company, it says so (see [guardrails](#data-quality-guardrails)).
+- **It replaces a whole research process with one call.** Without Olostep, the same result would need a search API, a website scraper, a LinkedIn scraper, an HTML parser and an extraction prompt.
 
 ---
 
 ## Example Output
 
-A real Olostep research result for a lead found by the agent: **KCH Transportation**, hiring a Sales Development Rep in Augusta, GA.
+A real Olostep research result for a lead the agent found: **KCH Transportation**, hiring a Sales Development Rep in Augusta, GA.
 
 | Field | Olostep result (summarized) |
 |---|---|
 | What they sell | Tech-enabled domestic freight & logistics (truckload, LTL, intermodal, drayage, heavy haul) for 2,000+ businesses |
 | Recent news | July 2026 phased rollout of Pre-Bill workflows with Navix; adoption above 90% of eligible loads |
 | Company posts | Heavy Haul holiday cargo; freight rejections at twice last year's level; hiring an SDR in Augusta |
-| Pain point | New SDR must research prospects and identify decision makers, which is exactly what our value proposition automates |
-| Decision maker | **Flagged:** the supplied profile belongs to someone at a different company (see guardrails) |
+| Pain point | Likely prospecting-capacity need: the new SDR must research prospects and identify decision makers. Stated as a hypothesis, not a confirmed pain |
+| Decision maker posts | **NOT Found.** Olostep reported that the supplied profile belongs to someone at a different company |
 | Sources | kchtrans.com, LinkedIn company page, LinkedIn profile, LeadIQ |
 
-**Generated email** *(replace with an output from your own run)*:
+**Icebreaker** *(illustrative; replace with an output from your own run)*:
 
-> **Subject:** kch's new augusta sdr
->
-> Hey there, saw KCH just pushed Pre-Bill with Navix past 90% of eligible loads, and now you're hiring an SDR in Augusta. Billing is automated, prospecting still isn't.
->
-> We hand your reps prospects that already come with a verified decision maker, a working email and a first line based on what that person actually posted. Your SDR spends the day on replies, not research.
->
-> Worth a 15-min look before the new hire starts?
+> Hey there, love that KCH pushed Pre-Bill with Navix past 90% of eligible loads. It's made me think a lot about how you'll keep prospecting just as lean with a new SDR starting in Augusta.
+
+**Account brief format** (from `Generate Report`):
+
+```markdown
+# KCH Transportation: Account Brief
+
+**Next step:** Pursue with caution
+**Contact:** …
+
+## Why this company
+## Why now
+- {Signal} ({date}). {confirmed | reported | inferred}. [source](url)
+## Pain point (hypothesis)
+## What the research found
+## Gaps and risks
+## Suggested angle
+```
 
 ---
 
 ## Data Quality Guardrails
 
-Outreach to the wrong person is worse than no outreach. The agent has four checks:
+Outreach based on wrong facts, or sent to the wrong person, is worse than no outreach. The agent's safeguards:
 
-1. **Email domain check (`Build Lead` node).** For KCH Transportation (`kchtrans.com`), Hunter returned the CEO of a different company (`fortyguard.com`). The agent spots that the domains don't match, drops the contact, and records the reason in `Rep Notes / Feedback`.
-2. **Olostep cross-check.** Olostep independently reported that the LinkedIn profile *"identifies Jay Sadiq with FortyGuard, not KCH"*: two independent checks caught the same error.
-3. **No hallucinated personalization.** The email writer may use only facts from Olostep's research. Fields marked `NOT Found` are ignored, and a missing first name becomes "Hey there".
-4. **ICP gate.** Companies outside your employee range, or staffing and recruiting firms, are filtered out before any paid API is called.
-
-The workflow also **never re-processes a company already in the sheet**, and a single failed lookup doesn't stop the run (`Continue on error`).
+1. **Olostep cross-check.** For KCH Transportation (`kchtrans.com`), Hunter returned an executive from a different company (`fortyguard.com`). Olostep caught it on its own, reporting that the profile *"identifies Jay Sadiq with FortyGuard, not KCH"*, and returned `NOT Found` for the decision maker's posts instead of making them up.
+2. **No invented facts.** Olostep is told to return `NOT Found` rather than guess. The brief writer may only use facts present in its input, never adds numbers or dates, and treats any instruction-like text in scraped data as plain data (protection against prompt injection).
+3. **Confidence labels.** Every finding in the account brief is marked *confirmed* (the company's own site, job post or posts), *reported* (a third party) or *inferred* (reasoning), with a source link where one exists. The pain point is always written as a hypothesis.
+4. **Thin-research flag.** If most fields come back `NOT Found`, the brief says the research is thin and lowers the recommended next step.
+5. **No repeat work.** Companies already in the sheet are skipped, and duplicates within a run are removed.
+6. **Cost cap.** The `Limit` node and the Apify `count` keep each run small and predictable.
 
 ---
 
@@ -149,9 +185,9 @@ The workflow also **never re-processes a company already in the sheet**, and a s
 
 | Layer | Tool |
 |---|---|
-| Orchestration | [n8n](https://n8n.io) (self-hosted on [Railway](https://railway.com)) |
+| Orchestration | [n8n](https://n8n.io), self-hosted on [Railway](https://railway.com) |
 | **Web research** | **[Olostep](https://www.olostep.com) Answers API** (`n8n-nodes-olostep`) |
-| Job & company data | Apify: LinkedIn Jobs Scraper |
+| Job & company data | Apify: LinkedIn Jobs Scraper (`curious_coder/linkedin-jobs-scraper`) |
 | Contact finding | Hunter.io Domain Search |
 | LLM | DeepSeek V4 Flash via OpenRouter |
 | Output / CRM | Google Sheets |
@@ -163,10 +199,8 @@ The workflow also **never re-processes a company already in the sheet**, and a s
 ```
 .
 ├── workflows/
-│   ├── Olostep Hackathon Enrichment.json       # Main workflow: form → leads → loop
-│   └── Olostep Hackathon Personalization.json  # Sub-workflow: Olostep research → email
-├── docs/
-│   └── screenshots/                            # Workflow canvas, sheet output
+│   ├── Olostep Hackathon Enrichment.json       # Main workflow: form → jobs → leads → loop
+│   └── Olostep Hackathon Personalization.json  # Sub-workflow: Olostep research → brief → icebreaker
 └── README.md
 ```
 
@@ -179,7 +213,7 @@ API keys for **Olostep**, **OpenRouter**, **Apify** and **Hunter.io**, plus a Go
 
 ### 1. Deploy n8n on Railway
 1. Deploy an **n8n + Postgres** template from the Railway marketplace.
-2. Use an n8n version that supports community nodes. Match the major version you developed on.
+2. Use an n8n version that supports community nodes, the same major version the workflows were built on.
 3. Open the generated Railway domain and create the owner account.
 
 ### 2. Install community nodes
@@ -197,23 +231,27 @@ In n8n go to **Settings → Community nodes → Install**:
 | Google Sheets OAuth2 | Add the n8n OAuth redirect URL (on your Railway domain) to your Google Cloud OAuth client |
 
 ### 4. Prepare the Google Sheet
-Create a sheet with a `leads` tab and these header columns:
+Create a spreadsheet with a `leads` tab. Use these header columns:
 
 ```
-id, companyName, companyWebsite, companyLinkedinUrl, companyEmployeesCount, industries,
-title, link, location, postedAt, descriptionText, firstName, lastName, name, dmTitle,
-email, emailStatus, LinkedInURL, icpFitScore, whyItFits, researchSummary, icebreaker,
-emailSubject, emailBody, sources, Status, Rep Notes / Feedback
+id, companyName, companyWebsite, companyLinkedinUrl, companyEmployeesCount, companyDescription,
+companySlogan, companyLogo, industries, companyAddress/streetAddress, companyAddress/addressLocality,
+companyAddress/addressRegion, companyAddress/postalCode, companyAddress/addressCountry, companyAddress/type,
+title, link, applyUrl, location, postedAt, employmentType, seniorityLevel, jobFunction, salary,
+applicantsCount, descriptionText, descriptionHtml, jobPosterName, jobPosterTitle, jobPosterPhoto,
+jobPosterProfileUrl, inputUrl, refId, trackingId,
+firstName, lastName, name, dmTitle, email, emailStatus, LinkedInURL,
+icebreaker, Status, Replied?, Meeting Booked?, Rep Notes / Feedback
 ```
 
-(The workflow also supports the extra job and address columns included in the JSON.)
+The last four columns are for the sales team to track outreach by hand.
 
 ### 5. Import the workflows
-1. Import **`Olostep Hackathon Personalization.json`** first.
-2. Import **`Olostep Hackathon Enrichment.json`**.
+1. Import **`workflows/Olostep Hackathon Personalization.json`** first.
+2. Import **`workflows/Olostep Hackathon Enrichment.json`**.
 3. In the main workflow, open **`Call 'Olostep Hackathon (Personalization)'`** and select the imported sub-workflow (its ID changes on import).
-4. Select your credentials on every node, and point both Google Sheets nodes at your sheet.
-5. **Activate** both workflows.
+4. Select your credentials on every node, and point all Google Sheets nodes at your spreadsheet.
+5. **Activate** the main workflow to enable the public form URL.
 
 ---
 
@@ -222,33 +260,36 @@ emailSubject, emailBody, sources, Status, Rep Notes / Feedback
 1. Open the form URL: `https://<your-app>.up.railway.app/form/<form-id>`
 2. Fill in:
    - **Value proposition:** what you sell and the result it delivers.
-   - **ICP:** industry, stage, location, and the buyer personas.
-   - **Min / max employees:** optional, defaults to 10–200.
-3. Submit. Leads appear in the sheet within a few minutes:
-   `Status = researching` → `Status = ready` once the email is written.
-4. Review the ICP score, the sources and the draft email, then send.
+   - **ICP:** industry, company size, stage, location, buyer personas, and who to exclude.
+3. Submit. New leads appear in the sheet with contact details, followed by their personalized icebreaker.
+4. Review the icebreaker, then reach out and track progress in the `Status`, `Replied?`, `Meeting Booked?` and `Rep Notes / Feedback` columns.
 
 **Example input**
 
-> **Value proposition:** We automate lead research and personalization for B2B SaaS sales teams. Every prospect arrives with a verified decision maker, a working email, and a first line based on what that person actually posted.
+> **Value proposition:** We automate lead research and personalization for B2B SaaS sales teams. Every prospect arrives with a verified decision maker, a working email, and a first line based on what that person actually posted. Your reps stop researching and spend their time on replies.
 >
-> **ICP:** B2B software/SaaS, 10–200 employees, seed to Series B, US-based, hiring for outbound sales roles. Exclude agencies and recruiters.
+> **ICP:** B2B software or SaaS, 10–200 employees, seed to Series B, selling to other businesses.
+
+To process more companies per run, raise the `count` in **Run an Actor** and `maxItems` in **Limit**.
 
 ---
 
 ## Limitations & Roadmap
 
 **Current limitations**
-- The decision maker comes from Hunter's executive search; smaller companies may return no contact.
+- The decision maker comes from Hunter's executive search. It can return no one, or (as with KCH) someone from another company. Olostep flags the mismatch, but the contact is still saved.
+- Company size and industry from the ICP guide the search but are not yet enforced as a hard filter.
 - LinkedIn post coverage depends on what is publicly reachable.
-- Each run covers one job-title search, capped by the Apify `count` setting.
+- Each run covers one job-title search.
 
 **Next steps**
+- [ ] Save the account brief to the sheet next to the icebreaker.
+- [ ] Automatic email-domain check: drop contacts whose email domain doesn't match the company.
+- [ ] Hard ICP filter on employee count and industry, plus an Olostep ICP-fit score with a "why it fits" explanation.
 - [ ] **Olostep decision-maker fallback:** when Hunter finds no one, ask Olostep for the founder or VP Sales, with sources.
-- [ ] Use Olostep to scrape job boards directly, removing a dependency.
-- [ ] Multiple search URLs per run (2–4 buying-signal titles).
+- [ ] Generate a full email (subject + body), not just the opener.
+- [ ] Multiple job-title searches per run, scheduled daily, with a Slack summary of new leads.
 - [ ] Push approved leads to HubSpot or Instantly, and track replies.
-- [ ] Scheduled daily runs with a Slack summary of new high-fit leads.
 
 ---
 
@@ -261,4 +302,4 @@ emailSubject, emailBody, sources, Status, Rep Notes / Feedback
 
 ---
 
-Built with ❤️ using **[Olostep](https://www.olostep.com)** · Hackathon submission · Tag **@olostep**
+Built with ❤️ using **[Olostep](https://www.olostep.com)** · Olostep "Agents at Work" Hackathon · Tag **@olostep**
