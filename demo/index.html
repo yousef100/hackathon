@@ -181,7 +181,7 @@
 
 <script>
 /* ===== CONFIG: your n8n base URL (no trailing slash). Can also be set with ?api=... ===== */
-const DEFAULT_API = "https://YOUR-N8N.up.railway.app/webhook";
+const DEFAULT_API = "https://n8n-production-956d4d8b.up.railway.app/webhook";
 const API = (new URLSearchParams(location.search).get("api") || DEFAULT_API).replace(/\/$/, "");
 const POLL_MS = 8000, MAX_RUN_MS = 15 * 60 * 1000;
 
