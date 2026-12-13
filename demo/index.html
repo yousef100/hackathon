@@ -97,6 +97,13 @@
   .card-foot{display:flex;gap:14px;margin-top:12px;font-size:13px;flex-wrap:wrap}
   .copy{background:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer;color:var(--muted)}
   .copy:hover{color:var(--ink);border-color:var(--faint)}
+  details.brief{margin-top:12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+  details.brief summary{cursor:pointer;padding:10px 14px;font-size:13px;font-weight:600;color:var(--accent);list-style:none}
+  details.brief summary::-webkit-details-marker{display:none}
+  details.brief summary::before{content:"▸ ";} details.brief[open] summary::before{content:"▾ ";}
+  .brief-body{padding:4px 18px 14px;font-size:14px;color:var(--ink)}
+  .brief-body h3{font-size:16px;margin:10px 0 6px} .brief-body h4{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:14px 0 4px}
+  .brief-body p{margin:4px 0} .brief-body ul{margin:4px 0;padding-left:18px} .brief-body li{margin:3px 0}
   .empty{text-align:center;color:var(--faint);padding:36px;border:1px dashed var(--line);border-radius:var(--radius);background:var(--card)}
   .error{display:none;margin-top:14px;padding:12px 14px;border-radius:10px;background:#fef2f2;color:#b91c1c;font-size:14px}
   .error.on{display:block}
@@ -222,7 +229,7 @@ function card(l, isNew) {
   const tags = el("div", { class: "tags" });
   if (l.job) tags.append(el("span", { class: "tag signal", text: `Hiring: ${l.job}` }));
   if (l.contact) tags.append(el("span", { class: "tag", text: `${l.contact}${l.contactTitle ? " · " + l.contactTitle : ""}` }));
-  if (l.emailFound) tags.append(el("span", { class: `tag ${l.emailStatus === "valid" ? "ok" : ""}`, text: l.emailStatus === "valid" ? "✓ Verified email" : "Email found" }));
+  if (l.emailFound) tags.append(el("span", { class: `tag ${l.emailStatus === "valid" ? "ok" : ""}`, text: `${l.emailStatus === "valid" ? "✓ " : ""}${l.email || "Email found"}` }));
   else tags.append(el("span", { class: "tag warn", text: "No contact yet" }));
 
   const ice = l.icebreaker
@@ -239,10 +246,43 @@ function card(l, isNew) {
     foot.append(b);
   }
 
+  const brief = l.brief
+    ? el("details", { class: "brief" }, el("summary", { text: "Account brief (Olostep research)" }), mdToNode(l.brief))
+    : null;
+
   return el("article", { class: `card${isNew ? " new" : ""}` },
     el("div", { class: "card-top" }, logo,
       el("div", {}, el("div", { class: "ctitle", text: l.company }), el("div", { class: "cmeta", text: meta }), tags)),
-    ice, foot);
+    ice, brief, foot);
+}
+
+/* Tiny safe markdown renderer: headings, bullets, **bold**, [text](url). Builds DOM nodes, never innerHTML. */
+function inline(text) {
+  const frag = document.createDocumentFragment();
+  const re = /\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
+  let last = 0, m;
+  while ((m = re.exec(text))) {
+    if (m.index > last) frag.append(text.slice(last, m.index));
+    if (m[1]) frag.append(el("strong", { text: m[1] }));
+    else { const u = safeUrl(m[3]); frag.append(u ? el("a", { href: u, target: "_blank", rel: "noopener", text: m[2] }) : m[2]); }
+    last = re.lastIndex;
+  }
+  if (last < text.length) frag.append(text.slice(last));
+  return frag;
+}
+function mdToNode(md) {
+  const box = el("div", { class: "brief-body" });
+  let ul = null;
+  for (const raw of String(md).replace(/^```\w*|```$/gm, "").split("\n")) {
+    const line = raw.trim();
+    if (!line) { ul = null; continue; }
+    let h;
+    if ((h = line.match(/^#\s+(.*)/))) { ul = null; box.append(el("h3", {}, inline(h[1]))); }
+    else if ((h = line.match(/^#{2,6}\s+(.*)/))) { ul = null; box.append(el("h4", {}, inline(h[1]))); }
+    else if ((h = line.match(/^[-*]\s+(.*)/))) { if (!ul) { ul = el("ul"); box.append(ul); } ul.append(el("li", {}, inline(h[1]))); }
+    else { ul = null; box.append(el("p", {}, inline(line))); }
+  }
+  return box;
 }
 
 function render(leads, runMode) {
