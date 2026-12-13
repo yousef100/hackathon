@@ -84,7 +84,8 @@
           "mappingMode": "defineBelow",
           "value": {
             "companyName": "={{ $('When Executed by Another Workflow').item.json.company_name }}",
-            "icebreaker": "={{ $json.message.content.icebreaker }}"
+            "icebreaker": "={{ $json.message.content.icebreaker }}",
+            "accountBrief": "={{ $('Generate Report').item.json.message.content }}"
           },
           "matchingColumns": [
             "companyName"
@@ -543,6 +544,16 @@
             {
               "id": "Rep Notes / Feedback",
               "displayName": "Rep Notes / Feedback",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "accountBrief",
+              "displayName": "accountBrief",
               "required": false,
               "defaultMatch": false,
               "display": true,

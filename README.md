@@ -102,7 +102,7 @@ flowchart TD
 | **Company research** *(Olostep)* | Olostep Answers call with a research task and a JSON schema (see below). |
 | **Generate Report** | Writes the account brief: next step (*Pursue / Pursue with caution / Review manually / Skip*), why this company, why now, a pain-point hypothesis, findings, gaps and risks, and a suggested angle. |
 | **Generate Icebreaker** | Writes the personalized opener as JSON (`{"icebreaker": "..."}`). |
-| **Append or update row in sheet** | Writes the icebreaker to the company's existing row (matched on `companyName`). |
+| **Append or update row in sheet** | Writes the icebreaker and the account brief to the company's existing row (matched on `companyName`). |
 
 ---
 
@@ -246,7 +246,7 @@ title, link, applyUrl, location, postedAt, employmentType, seniorityLevel, jobFu
 applicantsCount, descriptionText, descriptionHtml, jobPosterName, jobPosterTitle, jobPosterPhoto,
 jobPosterProfileUrl, inputUrl, refId, trackingId,
 firstName, lastName, name, dmTitle, email, emailStatus, LinkedInURL,
-icebreaker, Status, Replied?, Meeting Booked?, Rep Notes / Feedback
+icebreaker, accountBrief, Status, Replied?, Meeting Booked?, Rep Notes / Feedback
 ```
 
 The last four columns are for the sales team to track outreach by hand.
@@ -270,7 +270,7 @@ The `demo/` folder is a single static page that talks to n8n through two webhook
 2. In `demo/index.html`, set `DEFAULT_API` to `https://<your-n8n>.up.railway.app/webhook`.
 3. On Railway: **New Service → GitHub repo → this repo**, set **Root Directory** to `demo`, then **Generate Domain**. Railway runs `npm start`, which serves the page.
 
-The page never shows contact email addresses, only whether a verified one was found.
+The page shows each lead's opener and its Olostep account brief. Contact emails are masked by the API (`j***@company.com`) so the public page never exposes full addresses.
 
 ---
 
@@ -302,7 +302,6 @@ To process more companies per run, raise the `count` in **Run an Actor** and `ma
 - Each run covers one job-title search.
 
 **Next steps**
-- [ ] Save the account brief to the sheet next to the icebreaker.
 - [ ] Automatic email-domain check: drop contacts whose email domain doesn't match the company.
 - [ ] Hard ICP filter on employee count and industry, plus an Olostep ICP-fit score with a "why it fits" explanation.
 - [ ] **Olostep decision-maker fallback:** when Hunter finds no one, ask Olostep for the founder or VP Sales, with sources.
